@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Plus } from 'lucide-react';
+import { Plus, Calendar } from 'lucide-react';
 
 const PRIORITIES = [
   { value: 'high',   label: 'HIGH', color: '#f87171', bg: 'rgba(248,113,113,0.15)', border: 'rgba(248,113,113,0.4)' },
@@ -11,6 +11,7 @@ const PRIORITIES = [
 export default function TaskInput({ onAdd }) {
   const [text,     setText]     = useState('');
   const [priority, setPriority] = useState('medium');
+  const [dueDate,  setDueDate]  = useState('');
   const [focused,  setFocused]  = useState(false);
   const inputRef = useRef(null);
   const sel = PRIORITIES.find(p => p.value === priority);
@@ -18,8 +19,9 @@ export default function TaskInput({ onAdd }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!text.trim()) return;
-    onAdd({ text: text.trim(), priority });
+    onAdd({ text: text.trim(), priority, due_date: dueDate || null });
     setText('');
+    setDueDate('');
     inputRef.current?.focus();
   };
 
@@ -81,6 +83,20 @@ export default function TaskInput({ onAdd }) {
           autoComplete="off"
           className="task-text-input"
         />
+
+        <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', padding: '0 8px', border: '1px solid rgba(255,255,255,0.05)', marginRight: '8px' }}>
+          <Calendar size={12} color="var(--text-muted)" style={{ marginRight: '6px' }} />
+          <input 
+            type="date" 
+            value={dueDate} 
+            onChange={e => setDueDate(e.target.value)}
+            style={{
+              background: 'transparent', border: 'none', outline: 'none',
+              fontFamily: 'var(--font-mono)', fontSize: '11px', color: dueDate ? 'var(--text-primary)' : 'transparent',
+              cursor: 'pointer', padding: '6px 0', width: dueDate ? 'auto' : '16px'
+            }}
+          />
+        </div>
 
         <motion.button
           id="add-task-btn"

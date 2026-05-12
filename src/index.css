@@ -339,3 +339,14 @@ body::before {
 @media (min-width: 1280px) {
   .bento-grid { grid-template-columns: 1fr 340px; }
 }
+
+/* ══════════════════════════════════════════════
+   BROWSER AUTOFILL FIX
+══════════════════════════════════════════════ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  transition: background-color 5000s ease-in-out 0s !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+}

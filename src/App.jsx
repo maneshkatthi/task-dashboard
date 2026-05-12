@@ -1,17 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LayoutDashboard, ListTodo, CheckCircle2, Clock, Wifi, WifiOff, Flame, Activity, Sparkles } from 'lucide-react';
+import { LayoutDashboard, ListTodo, CheckCircle2, Clock, Wifi, WifiOff, Flame, Activity, Sparkles, LogOut, Settings, X, KeyRound, ShieldAlert } from 'lucide-react';
 import { supabase } from './lib/supabase';
 
 import GlassCard from './components/GlassCard';
 import TaskInput from './components/TaskInput';
 import TaskItem  from './components/TaskItem';
 import StatCard  from './components/StatCard';
+import Auth      from './components/Auth';
+import AdminPanel from './components/AdminPanel';
 
 const nowStr = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const FILTER_TABS = ['ALL', 'ACTIVE', 'DONE'];
 
 export default function App() {
+  const [session,    setSession]    = useState(null);
   const [tasks,      setTasks]      = useState([]);
   const [connected,  setConnected]  = useState(false);
   const [realtimeLog, setLog]       = useState([]);
@@ -19,6 +22,30 @@ export default function App() {
   const [time,       setTime]       = useState(nowStr());
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState(null);
+  
+  // Settings modal
+  const [showSettings, setShowSettings] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [settingsMsg, setSettingsMsg] = useState(null);
+
+  // Admin modal
+  const [showAdmin, setShowAdmin] = useState(false);
+  const isAdmin = session?.user?.email === 'maneshkatthi@gmail.com';
+
+  // ── Auth session setup ──────────────────────────────────────────────────────
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // ── Live clock ──────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -28,6 +55,7 @@ export default function App() {
 
   // ── Initial fetch ───────────────────────────────────────────────────────────
   useEffect(() => {
+    if (!session) return;
     async function fetchTasks() {
       setLoading(true);
       const { data, error } = await supabase
@@ -40,10 +68,11 @@ export default function App() {
       setLoading(false);
     }
     fetchTasks();
-  }, []);
+  }, [session]);
 
   // ── Supabase Realtime subscription ──────────────────────────────────────────
   useEffect(() => {
+    if (!session) return;
     const channel = supabase
       .channel('tasks-realtime')
       .on(
@@ -78,18 +107,18 @@ export default function App() {
       });
 
     return () => { supabase.removeChannel(channel); };
-  }, []);
+  }, [session]);
 
   // ── CRUD — Optimistic updates for snappy UX ─────────────────────────────────
-  const addTask = useCallback(async ({ text, priority }) => {
+  const addTask = useCallback(async ({ text, priority, due_date }) => {
     // Optimistic insert
     const tempId = crypto.randomUUID();
-    const optimistic = { id: tempId, text, priority, completed: false, created_at: new Date().toISOString() };
+    const optimistic = { id: tempId, text, priority, completed: false, due_date, created_at: new Date().toISOString() };
     setTasks(p => [optimistic, ...p]);
 
     const { data, error } = await supabase
       .from('tasks')
-      .insert({ text, priority, completed: false })
+      .insert({ text, priority, completed: false, due_date: due_date || null })
       .select()
       .single();
 
@@ -122,6 +151,25 @@ export default function App() {
     }
   }, [tasks]);
 
+  const editTask = useCallback(async (id, newText) => {
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+
+    // Optimistic update
+    setTasks(p => p.map(t => t.id === id ? { ...t, text: newText } : t));
+
+    const { error } = await supabase
+      .from('tasks')
+      .update({ text: newText })
+      .eq('id', id);
+
+    if (error) {
+      // Roll back
+      setTasks(p => p.map(t => t.id === id ? { ...t, text: task.text } : t));
+      setError(error.message);
+    }
+  }, [tasks]);
+
   const deleteTask = useCallback(async (id) => {
     // Optimistic delete
     setTasks(p => p.filter(t => t.id !== id));
@@ -142,6 +190,18 @@ export default function App() {
     if (error) setError(error.message);
   }, []);
 
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    if (!newPassword) return;
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      setSettingsMsg({ type: 'error', text: error.message });
+    } else {
+      setSettingsMsg({ type: 'success', text: 'Password updated successfully!' });
+      setNewPassword('');
+    }
+  };
+
   // ── Derived stats ────────────────────────────────────────────────────────────
   const total     = tasks.length;
   const completed = tasks.filter(t =>  t.completed).length;
@@ -153,6 +213,10 @@ export default function App() {
   const visibleTasks =
     filter === 'ACTIVE' ? tasks.filter(t => !t.completed) :
     filter === 'DONE'   ? tasks.filter(t =>  t.completed) : tasks;
+
+  if (!session) {
+    return <Auth />;
+  }
 
   return (
     <div className="app-wrapper">
@@ -188,6 +252,40 @@ export default function App() {
             {connected ? <Wifi size={13}/> : <WifiOff size={13}/>}
             {connected ? 'LIVE' : 'CONNECTING…'}
           </motion.div>
+          
+          {/* Admin Button */}
+          {isAdmin && (
+            <motion.button
+              onClick={() => setShowAdmin(true)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171', padding: '6px 12px', borderRadius: '20px', fontFamily: 'var(--font-mono)', fontSize: '10px', cursor: 'pointer', marginLeft: '8px' }}
+            >
+              <ShieldAlert size={13} />
+              ADMIN
+            </motion.button>
+          )}
+
+          {/* Settings Button */}
+          <motion.button
+            onClick={() => setShowSettings(true)}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', color: '#38bdf8', padding: '6px 12px', borderRadius: '20px', fontFamily: 'var(--font-mono)', fontSize: '10px', cursor: 'pointer', marginLeft: '8px' }}
+          >
+            <Settings size={13} />
+            SETTINGS
+          </motion.button>
+
+          <motion.button
+            onClick={() => supabase.auth.signOut()}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-secondary)', padding: '6px 12px', borderRadius: '20px', fontFamily: 'var(--font-mono)', fontSize: '10px', cursor: 'pointer', marginLeft: '12px' }}
+          >
+            <LogOut size={13} />
+            LOGOUT
+          </motion.button>
         </div>
       </motion.header>
 
@@ -201,6 +299,57 @@ export default function App() {
             <button onClick={() => setError(null)} style={{ color: '#f87171', background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px' }}>×</button>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* Settings Modal Overlay */}
+      <AnimatePresence>
+        {showSettings && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', padding: '20px' }}
+          >
+            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}>
+              <GlassCard glow="cyan" style={{ padding: '32px', width: '100%', maxWidth: '400px', position: 'relative' }}>
+                <button onClick={() => {setShowSettings(false); setSettingsMsg(null); setNewPassword('');}} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                  <X size={20} />
+                </button>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--text-primary)', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Settings size={20} color="#38bdf8" /> Account Settings
+                </h3>
+
+                <div style={{ marginBottom: '24px' }}>
+                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Logged in as:</p>
+                  <p style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: '#38bdf8' }}>{session.user.email}</p>
+                </div>
+
+                <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <label style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-muted)' }}>UPDATE PASSWORD</label>
+                  <div style={{ position: 'relative' }}>
+                    <KeyRound size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+                    <input 
+                      type="password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New secure password"
+                      style={{ width: '100%', padding: '10px 12px 10px 38px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', fontSize: '13px', outline: 'none' }}
+                    />
+                  </div>
+                  <button type="submit" style={{ padding: '10px', background: 'rgba(56,189,248,0.1)', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.3)', borderRadius: '8px', fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', marginTop: '8px' }}>
+                    SAVE NEW PASSWORD
+                  </button>
+                </form>
+
+                {settingsMsg && (
+                  <div style={{ marginTop: '16px', padding: '10px', borderRadius: '8px', fontSize: '11px', fontFamily: 'var(--font-mono)', background: settingsMsg.type === 'error' ? 'rgba(248,113,113,0.1)' : 'rgba(52,211,153,0.1)', color: settingsMsg.type === 'error' ? '#f87171' : '#34d399', border: `1px solid ${settingsMsg.type === 'error' ? 'rgba(248,113,113,0.3)' : 'rgba(52,211,153,0.3)'}` }}>
+                    {settingsMsg.text}
+                  </div>
+                )}
+              </GlassCard>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Modal Overlay */}
+      <AnimatePresence>
+        {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} />}
       </AnimatePresence>
 
       {/* ── BENTO GRID ── */}
@@ -276,7 +425,7 @@ export default function App() {
                     </motion.li>
                   ) : (
                     visibleTasks.map(task => (
-                      <TaskItem key={task.id} task={task} onToggle={toggleTask} onDelete={deleteTask} />
+                      <TaskItem key={task.id} task={task} onToggle={toggleTask} onDelete={deleteTask} onEdit={editTask} />
                     ))
                   )}
                 </AnimatePresence>
