@@ -1,0 +1,341 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  --obsidian:     #080b12;
+  --surface-1:    #131b2e;
+  --cyan:         #38bdf8;
+  --cyan-bright:  #7dd3fc;
+  --cyan-dim:     rgba(56, 189, 248, 0.12);
+  --cyan-glow:    rgba(56, 189, 248, 0.4);
+  --amber:        #fbbf24;
+  --amber-dim:    rgba(251, 191, 36, 0.12);
+  --emerald:      #34d399;
+  --emerald-dim:  rgba(52, 211, 153, 0.12);
+  --rose:         #f87171;
+  --rose-dim:     rgba(248, 113, 113, 0.12);
+  --violet:       #a78bfa;
+  --text-primary:   #f0f6ff;
+  --text-secondary: #94a3b8;
+  --text-muted:     #4a5a72;
+  --font-display: 'Syne', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-mono);
+  background-color: var(--obsidian);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 15% 5%,  rgba(56,189,248,0.08) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 85% 90%,  rgba(124,58,237,0.07) 0%, transparent 55%);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(56,189,248,0.02) 60px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.2); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.4); }
+
+/* ══════════════════════════════════════════════
+   LAYOUT — Responsive containers
+══════════════════════════════════════════════ */
+
+.app-wrapper {
+  min-height: 100vh;
+  padding: 16px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Header */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-brand h1 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.header-brand p {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.25em;
+  color: var(--text-muted);
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+.header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(56,189,248,0.25) 0%, rgba(56,189,248,0.08) 100%);
+  border: 1px solid rgba(56,189,248,0.35);
+  box-shadow: 0 0 24px rgba(56,189,248,0.2);
+  flex-shrink: 0;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.clock-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: #38bdf8;
+  background: rgba(56,189,248,0.08);
+  border: 1px solid rgba(56,189,248,0.2);
+  white-space: nowrap;
+}
+
+.connection-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* Bento grid — mobile first: single column */
+.bento-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sidebar-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Stat grid — always 2 columns */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ── Filter tabs ── */
+.filter-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.filter-btn {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+/* ── Task queue header ── */
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.queue-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ══════════════════════════════════════════════
+   CUSTOM CHECKBOX
+══════════════════════════════════════════════ */
+.task-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid rgba(56,189,248,0.3);
+  border-radius: 6px;
+  background: rgba(56,189,248,0.04);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  position: relative;
+  flex-shrink: 0;
+  will-change: transform;
+}
+.task-checkbox:checked {
+  background: rgba(56,189,248,0.18);
+  border-color: var(--cyan);
+  box-shadow: 0 0 8px rgba(56,189,248,0.25);
+}
+.task-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 5px;
+  width: 5px; height: 9px;
+  border: 2px solid var(--cyan);
+  border-top: none; border-left: none;
+  transform: rotate(45deg);
+}
+.task-checkbox:hover { border-color: var(--cyan); box-shadow: 0 0 8px rgba(56,189,248,0.25); }
+
+/* ══════════════════════════════════════════════
+   TASK INPUT — Mobile layout
+══════════════════════════════════════════════ */
+.priority-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 4px 4px 4px 12px;
+  background: rgba(255,255,255,0.03);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.task-text-input {
+  flex: 1;
+  min-width: 0;          /* prevents overflow */
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-primary);
+  padding: 11px 0;
+}
+
+.task-text-input::placeholder { color: var(--text-muted); }
+
+.add-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ══════════════════════════════════════════════
+   ANIMATIONS
+══════════════════════════════════════════════ */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+.priority-dot { animation: pulse-dot 2.6s ease-in-out infinite; }
+
+/* ══════════════════════════════════════════════
+   TABLET  ≥ 640px
+══════════════════════════════════════════════ */
+@media (min-width: 640px) {
+  .app-wrapper { padding: 20px 24px; }
+  .app-header  { margin-bottom: 24px; }
+  .header-brand h1 { font-size: 20px; }
+  .header-brand p  { font-size: 9px; }
+  .clock-badge, .connection-badge { font-size: 11px; padding: 8px 14px; }
+}
+
+/* ══════════════════════════════════════════════
+   DESKTOP  ≥ 1024px  →  2-column bento
+══════════════════════════════════════════════ */
+@media (min-width: 1024px) {
+  .app-wrapper { padding: 28px 32px; }
+  .app-header  { margin-bottom: 32px; flex-wrap: nowrap; }
+  .header-brand h1 { font-size: 22px; }
+  .header-brand p  { font-size: 9px; letter-spacing: 0.3em; }
+  .bento-grid  { grid-template-columns: 1fr 320px; gap: 20px; }
+  .main-col    { gap: 20px; }
+  .sidebar-col { gap: 20px; }
+  .stat-grid   { gap: 12px; }
+  .queue-header { flex-wrap: nowrap; }
+  .header-icon { width: 44px; height: 44px; }
+  .clock-badge { font-size: 12px; }
+}
+
+@media (min-width: 1280px) {
+  .bento-grid { grid-template-columns: 1fr 340px; }
+}
